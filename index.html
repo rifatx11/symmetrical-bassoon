@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>বাংলা কার্টুন স্টোরি প্ল্যানার</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#202124;background:#f5f6fa}
+body{max-width:850px;margin:24px auto;padding:0 14px}
+main{background:white;border-radius:16px;padding:20px;box-shadow:0 2px 12px #0001}
+h1{margin-top:0} label{display:block;font-weight:600;margin:14px 0 6px}
+input,textarea{box-sizing:border-box;width:100%;padding:10px;border:1px solid #ccd1d8;border-radius:8px;font:inherit}
+textarea{min-height:90px} button{margin:12px 8px 0 0;padding:10px 14px;border:0;border-radius:8px;background:#176b3a;color:white;font:inherit;cursor:pointer}
+.scene{border:1px solid #e0e3e8;border-radius:10px;padding:12px;margin-top:12px}
+.secondary{background:#596579}.hint{color:#60656f}
+</style>
+</head>
+<body>
+<main>
+<h1>বাংলা 2D কার্টুন স্টোরি প্ল্যানার</h1>
+<p class="hint">গল্প, চরিত্র এবং দৃশ্য সাজান। তথ্য এই ব্রাউজারেই থাকে।</p>
+<label for="title">গল্পের নাম</label><input id="title" placeholder="যেমন: টুনুর হারানো সাইকেল">
+<label for="characters">চরিত্র</label><textarea id="characters" placeholder="নাম, বৈশিষ্ট্য, ভূমিকা..."></textarea>
+<label for="summary">গল্পের সংক্ষিপ্ত বিবরণ</label><textarea id="summary" placeholder="শুরু, সমস্যা, সমাধান..."></textarea>
+<h2>দৃশ্য / Scene</h2><div id="scenes"></div>
+<button id="add">+ নতুন দৃশ্য</button><button id="save">ব্রাউজারে সংরক্ষণ</button><button id="export" class="secondary">JSON Export</button>
+<p id="status" class="hint" aria-live="polite"></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let scenes=[];
+function render(){
+  $('scenes').innerHTML='';
+  scenes.forEach((s,i)=>{
+    const div=document.createElement('div'); div.className='scene';
+    div.innerHTML=`<strong>দৃশ্য ${i+1}</strong><label>লোকেশন</label><input data-k="location" data-i="${i}" value="${escapeHtml(s.location)}" placeholder="বাড়ি / রাস্তা / স্কুল"><label>কী ঘটবে</label><textarea data-k="action" data-i="${i}" placeholder="দৃশ্যের ঘটনা">${escapeHtml(s.action)}</textarea><label>ডায়ালগ / শব্দ</label><textarea data-k="dialogue" data-i="${i}" placeholder="কথোপকথন বা সাউন্ড">${escapeHtml(s.dialogue)}</textarea><button class="secondary" data-remove="${i}">দৃশ্য মুছুন</button>`;
+    $('scenes').appendChild(div);
+  });
+}
+function escapeHtml(v){return String(v||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+$('scenes').addEventListener('input',e=>{const i=e.target.dataset.i,k=e.target.dataset.k;if(i!==undefined)scenes[+i][k]=e.target.value;});
+$('scenes').addEventListener('click',e=>{if(e.target.dataset.remove!==undefined){scenes.splice(+e.target.dataset.remove,1);render();}});
+$('add').onclick=()=>{scenes.push({location:'',action:'',dialogue:''});render();};
+function data(){return {title:$('title').value,characters:$('characters').value,summary:$('summary').value,scenes};}
+$('save').onclick=()=>{localStorage.setItem('bangla-cartoon-planner',JSON.stringify(data()));$('status').textContent='এই ব্রাউজারে সংরক্ষণ হয়েছে।';};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(data(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cartoon-story-plan.json';a.click();URL.revokeObjectURL(a.href);};
+try{const saved=JSON.parse(localStorage.getItem('bangla-cartoon-planner')||'null');if(saved){$('title').value=saved.title||'';$('characters').value=saved.characters||'';$('summary').value=saved.summary||'';scenes=saved.scenes||[];}}catch{}
+if(!scenes.length)scenes=[{location:'',action:'',dialogue:''}];render();
+</script>
+</body>
+</html>
